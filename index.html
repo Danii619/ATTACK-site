@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#030712">
+<meta name="mobile-web-app-capable" content="yes">
+<title>J.A.R.V.I.S.</title>
+<link rel="manifest" href='data:application/manifest+json,{"name":"Jarvis","short_name":"Jarvis","display":"standalone","orientation":"portrait","background_color":"#030712","theme_color":"#030712","start_url":".","icons":[{"src":"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 512 512%27%3E%3Crect width=%27512%27 height=%27512%27 fill=%27%23030712%27/%3E%3Ccircle cx=%27256%27 cy=%27256%27 r=%27150%27 fill=%27none%27 stroke=%27%2300f3ff%27 stroke-width=%2724%27/%3E%3Ccircle cx=%27256%27 cy=%27256%27 r=%2760%27 fill=%27%2300f3ff%27/%3E%3C/svg%3E","sizes":"512x512","type":"image/svg+xml","purpose":"any maskable"}]}'>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&family=Rajdhani:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#030712;--cy:#00f3ff;--bl:#0066ff;--st:#00f3ff;--glass:rgba(8,20,40,.55);--line:rgba(0,243,255,.28)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:#d8f8ff;font-family:'Rajdhani',sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none}
+body{background-image:linear-gradient(rgba(0,243,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(0,243,255,.05) 1px,transparent 1px),radial-gradient(circle at 50% 45%,rgba(0,102,255,.18),transparent 60%);background-size:34px 34px,34px 34px,100% 100%}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:conic-gradient(from 0deg at 50% 45%,rgba(0,243,255,.09),transparent 18%);animation:sweep 6s linear infinite}
+@keyframes sweep{to{transform:rotate(360deg)}}
+#app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;margin-top:8px;background:var(--glass);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 0 18px rgba(0,243,255,.12) inset}
+#clock{font-family:'Orbitron',sans-serif;font-weight:600;font-size:26px;letter-spacing:2px;color:var(--cy);text-shadow:0 0 10px var(--cy)}
+#date{font-family:'Orbitron',sans-serif;font-size:9px;letter-spacing:2px;opacity:.7;margin-top:2px}
+.hr{display:flex;align-items:center;gap:12px;font-family:'Orbitron',sans-serif;font-size:11px}
+#bat{display:flex;align-items:center;gap:6px}
+#batbox{width:26px;height:12px;border:1px solid var(--cy);border-radius:3px;position:relative;padding:1px}
+#batbox::after{content:"";position:absolute;right:-4px;top:3px;width:2px;height:4px;background:var(--cy)}
+#batfill{height:100%;width:0;background:var(--cy);transition:width .6s}
+#gear{background:none;border:1px solid var(--line);color:var(--cy);width:34px;height:34px;border-radius:50%;font-size:17px}
+#sys{font-family:'Orbitron',sans-serif;font-size:10px;letter-spacing:3px;text-align:center;margin-top:10px;color:var(--st);text-shadow:0 0 8px var(--st);transition:color .4s}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;position:relative}
+#core{position:relative;width:min(84vw,340px);aspect-ratio:1}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#mic{position:absolute;left:50%;top:50%;width:26%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:1px solid var(--st);background:radial-gradient(circle,rgba(0,0,0,.65),rgba(3,7,18,.9));color:var(--st);display:grid;place-items:center;box-shadow:0 0 22px var(--st);transition:all .4s}
+#mic svg{width:42%;height:42%;fill:currentColor}
+#mic.paused{opacity:.55;box-shadow:none}
+#txt{width:100%;min-height:78px;margin-top:6px;padding:10px 14px;text-align:center;font-size:19px;line-height:1.25;font-weight:500}
+#txt .u{color:var(--cy);font-size:16px;opacity:.85}
+#log{width:100%;height:58px;overflow:hidden;font-family:'JetBrains Mono',monospace;font-size:10px;line-height:1.5;color:rgba(0,243,255,.6);padding:0 6px;mask-image:linear-gradient(transparent,#000 40%);-webkit-mask-image:linear-gradient(transparent,#000 40%)}
+nav{display:flex;justify-content:space-between;gap:6px;padding:10px;margin:8px 0 12px;background:var(--glass);border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+nav button{flex:1;background:none;border:0;color:#bff8ff;display:flex;flex-direction:column;align-items:center;gap:4px;font:500 10px 'Rajdhani';letter-spacing:.5px;padding:4px 0}
+nav svg{width:24px;height:24px;stroke:var(--cy);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px var(--cy))}
+nav button:active svg{transform:scale(.85)}
+#holo{position:absolute;inset:auto 0 0 0;display:none;z-index:5}
+.card{margin:0 auto;width:min(86%,330px);background:rgba(0,40,70,.45);border:1px solid var(--cy);border-radius:10px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 0 24px rgba(0,243,255,.4),inset 0 0 20px rgba(0,243,255,.12);padding:8px;position:relative;animation:flick .5s}
+@keyframes flick{0%{opacity:0;transform:scaleY(.1)}40%{opacity:.4}60%{opacity:.9}100%{opacity:1;transform:none}}
+.card .im{height:170px;background:#000 center/contain no-repeat;border-radius:6px;position:relative;overflow:hidden}
+.card .im::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,243,255,.08) 0 1px,transparent 1px 3px)}
+.card .cap{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--cy);margin:6px 2px;display:flex;justify-content:space-between;gap:8px}
+.card .bt{display:flex;gap:8px;justify-content:center}
+.card button,.card a{background:rgba(0,243,255,.1);border:1px solid var(--line);color:var(--cy);font:600 12px 'Orbitron';padding:6px 14px;border-radius:6px;text-decoration:none}
+.card .x{position:absolute;top:-12px;right:-6px;background:var(--bg);color:#ff5577;border-color:#ff5577}
+.card .none{padding:22px 8px;text-align:center;font-size:16px}
+#modal{position:fixed;inset:0;z-index:20;background:rgba(3,7,18,.8);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:18px}
+#modal.on{display:flex}
+.box{width:100%;max-width:400px;background:rgba(6,18,38,.92);border:1px solid var(--cy);border-radius:16px;padding:20px;box-shadow:0 0 30px rgba(0,243,255,.3)}
+.box h2{font:600 15px 'Orbitron';letter-spacing:3px;color:var(--cy);margin-bottom:16px}
+.box label{display:block;font:500 13px 'Rajdhani';color:#9fe9f3;margin:12px 0 5px}
+.box input[type=text],.box input[type=password]{width:100%;padding:11px;background:rgba(0,0,0,.4);border:1px solid var(--line);border-radius:8px;color:#fff;font:13px 'JetBrains Mono',monospace;user-select:text}
+.tg{display:flex;align-items:center;justify-content:space-between;margin-top:16px;font-size:15px}
+.sw{position:relative;width:46px;height:26px}
+.sw input{opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;background:#10233a;border:1px solid var(--line);border-radius:26px;transition:.3s}
+.sw span::before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:#6aa;border-radius:50%;transition:.3s}
+.sw input:checked+span{background:rgba(0,243,255,.25);border-color:var(--cy)}
+.sw input:checked+span::before{transform:translateX(20px);background:var(--cy);box-shadow:0 0 8px var(--cy)}
+.row{display:flex;gap:10px;margin-top:20px}
+.row button{flex:1;padding:12px;border-radius:8px;font:600 12px 'Orbitron';letter-spacing:1px;border:1px solid var(--cy);background:rgba(0,243,255,.12);color:var(--cy)}
+.row .ghost{border-color:var(--line);color:#8ab}
+@media (prefers-reduced-motion:reduce){body::after{animation:none}}
+
+body{background:var(--bg)}
+body::before{content:"";position:fixed;inset:0;background-image:linear-gradient(rgba(0,243,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(0,243,255,.07) 1px,transparent 1px);background-size:36px 36px;-webkit-mask-image:radial-gradient(circle at 50% 44%,#000 8%,transparent 70%);mask-image:radial-gradient(circle at 50% 44%,#000 8%,transparent 70%);pointer-events:none}
+body::after{background:radial-gradient(circle at 50% 42%,rgba(0,102,255,.24),transparent 55%),repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px);animation:none;transform:none}
+header{position:relative;border:0;border-top:1px solid var(--line);border-bottom:1px solid rgba(0,243,255,.12);border-radius:0;background:linear-gradient(180deg,rgba(0,243,255,.1),rgba(0,243,255,.02));box-shadow:none}
+header::before,header::after{content:"";position:absolute;width:16px;height:16px;border:2px solid var(--cy);filter:drop-shadow(0 0 4px var(--cy))}
+header::before{left:-1px;top:-1px;border-right:0;border-bottom:0}
+header::after{right:-1px;bottom:-1px;border-left:0;border-top:0}
+#clock{font-weight:400;font-size:30px;letter-spacing:3px}
+#gear{width:38px;height:38px;border:0;border-radius:0;background:rgba(0,243,255,.12);clip-path:polygon(28% 0,100% 0,100% 72%,72% 100%,0 100%,0 28%)}
+#sys{display:flex;align-items:center;gap:12px;font-size:11px;letter-spacing:5px;margin:12px 4px 0}
+#sys::before,#sys::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--st));transition:background .4s}
+#sys::after{transform:scaleX(-1)}
+#core{width:min(88vw,360px)}
+#mic{width:25%;background:radial-gradient(circle,rgba(0,40,60,.6),rgba(3,7,18,.95) 70%);box-shadow:0 0 28px var(--st),inset 0 0 18px rgba(255,255,255,.07)}
+#txt{display:flex;align-items:center;justify-content:center;margin:4px 0 6px;min-height:92px;background:var(--glass);border:1px solid rgba(0,243,255,.16);border-left:3px solid var(--st);border-radius:4px 16px 16px 4px;font-size:22px;font-weight:600;text-shadow:0 0 12px rgba(0,243,255,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:border-color .4s}
+#txt:empty{opacity:.35}
+#txt .u{font-size:17px;font-weight:500}
+nav{border-radius:22px;padding:12px 8px 8px;background:linear-gradient(180deg,rgba(0,243,255,.08),rgba(0,102,255,.05))}
+nav button{font-size:11px;color:#8fdde6;gap:6px}
+nav svg{width:46px;height:46px;padding:11px;border:1px solid var(--line);border-radius:50%;background:rgba(0,243,255,.06);transition:.2s}
+nav button:active svg{background:rgba(0,243,255,.28);transform:scale(.92)}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+<div><div id="clock">00:00:00</div><div id="date">--</div></div>
+<div class="hr"><div id="bat"><span id="batpct">--%</span><div id="batbox"><div id="batfill"></div></div></div><button id="gear" aria-label="Configurações">⚙</button></div>
+</header>
+<div id="sys">SISTEMA EM ESPERA</div>
+<main>
+<div id="core">
+<canvas id="cv"></canvas>
+<button id="mic" aria-label="Microfone"><svg viewBox="0 0 24 24"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 0 0-7 0v6A3.5 3.5 0 0 0 12 15zm6-3.5a6 6 0 0 1-12 0H4.5a7.5 7.5 0 0 0 6.75 7.46V22h1.5v-3.04A7.5 7.5 0 0 0 19.5 11.5z"/></svg></button>
+</div>
+<div id="txt"></div>
+<div id="log"></div>
+<div id="holo"></div>
+</main>
+<nav id="dock">
+<button data-a="whatsapp"><svg viewBox="0 0 24 24"><path d="M3 21l1.6-4.8A8.5 8.5 0 1 1 8 19.5z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.6-2.2-1-.9.9c-1-.4-1.9-1.300-2.300-2.300l.9-.9-1-2.200z"/></svg>WhatsApp</button>
+<button data-a="youtube"><svg viewBox="0 0 24 24"><rect x="2.500" y="5.500" width="19" height="13" rx="4"/><path d="M10 9.500v5l4.500-2.500z"/></svg>YouTube</button>
+<button data-a="instagram"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.200" cy="6.800" r=".6"/></svg>Instagram</button>
+<button data-a="camera"><svg viewBox="0 0 24 24"><path d="M3 8h4l1.500-2.500h7L17 8h4v11H3z"/><circle cx="12" cy="13" r="3.500"/></svg>Câmera</button>
+<button data-a="maps"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.500"/></svg>Maps</button>
+<button data-a="spotify"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500"/><path d="M7 9.500c3.500-1 7.500-.7 10.500 1M7.500 12.700c3-.8 6-.5 8.500.9M8 15.700c2.500-.6 5-.3 7 .8"/></svg>Spotify</button>
+</nav>
+</div>
+
+<div id="modal">
+<div class="box">
+<h2>CONFIGURAÇÕES</h2>
+<label for="k">GEMINI_API_KEY</label>
+<input id="k" type="password" placeholder="AIza..." autocomplete="off">
+<label for="h">Webhook do MacroDroid (opcional)</label>
+<input id="h" type="text" placeholder="https://trigger.macrodroid.com/..." autocomplete="off">
+<div class="tg"><span>Ativar microfone automaticamente ao abrir o app</span><label class="sw"><input id="au" type="checkbox"><span></span></label></div>
+<div class="row"><button class="ghost" id="cancel">Cancelar</button><button id="save">Salvar</button></div>
+</div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const LS={get:(k,d='')=>{try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const SYSTEM='Você é o Jarvis, assistente pessoal sofisticado, rápido e leal, falando em português do Brasil. Responda sempre em JSON puro, sem markdown, contendo exatamente três chaves: `resposta` (frase curta e natural para ser falada), `acao` (`null` ou o comando exato se o usuário pedir para abrir um app/função: `whatsapp`, `youtube`, `instagram`, `camera`, `maps`, `spotify`, `configuracoes`, `lanterna`) e `imagem` (`null` para comandos normais, ou o termo de busca em inglês para buscar uma foto real caso o usuário peça para ver, mostrar ou exibir imagem/foto de algo, ex: \'Tesla Cybertruck\', \'Eiffel Tower\').';
+const INTENTS={
+whatsapp:'intent://send/#Intent;scheme=whatsapp;package=com.whatsapp;end',
+youtube:'vnd.youtube://',
+instagram:'instagram://',
+camera:'intent:#Intent;action=android.media.action.IMAGE_CAPTURE;end',
+maps:'geo:0,0?q=',
+spotify:'spotify://',
+configuracoes:'intent:#Intent;action=android.settings.SETTINGS;end'
+};
+const COLORS={idle:'#00f3ff',listen:'#00ff88',proc:'#ffb400',speak:'#2f7bff'};
+const LABELS={idle:'SISTEMA EM ESPERA',listen:'OUVINDO',proc:'PROCESSANDO',speak:'FALANDO'};
+let state='idle',want=false,rec=null,busy=false,audioCtx=null,analyser=null,level=0,t=0,curSrc=null;
+
+function logL(m){const l=$('#log');const d=document.createElement('div');d.textContent='> '+new Date().toLocaleTimeString('pt-BR')+' '+m;l.appendChild(d);while(l.children.length>4)l.firstChild.remove();}
+function setState(s){state=s;const c=COLORS[s];document.documentElement.style.setProperty('--st',c);$('#sys').textContent=LABELS[s];$('#mic').classList.toggle('paused',!want&&s==='idle');}
+function say(html){$('#txt').innerHTML=html}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+function tick(){const d=new Date();$('#clock').textContent=d.toLocaleTimeString('pt-BR');$('#date').textContent=d.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short',year:'numeric'}).toUpperCase();}
+setInterval(tick,1000);tick();
+if(navigator.getBattery){navigator.getBattery().then(b=>{const u=()=>{const p=Math.round(b.level*100);$('#batpct').textContent=p+'%'+(b.charging?' ⚡':'');$('#batfill').style.width=p+'%';$('#batfill').style.background=p<20?'#ff4455':'var(--cy)'};u();b.onlevelchange=u;b.onchargingchange=u;})}else{$('#batpct').textContent='N/D'}
+
+const cv=$('#cv'),cx=cv.getContext('2d');let S=300;
+function fit(){const r=cv.getBoundingClientRect(),dp=Math.min(devicePixelRatio||1,2.5);S=r.width;cv.width=r.width*dp;cv.height=r.height*dp;cx.setTransform(dp,0,0,dp,0,0)}
+addEventListener('resize',fit);fit();
+const fdata=new Uint8Array(64);
+function draw(){
+t+=.016;const c=COLORS[state],m=S/2;cx.clearRect(0,0,S,S);
+let amp;
+if(state==='speak'&&analyser){analyser.getByteFrequencyData(fdata);let q=0;for(let i=0;i<64;i++)q+=fdata[i];amp=q/64/255*1.8+.08}
+else if(state==='listen')amp=.2+.18*Math.abs(Math.sin(t*3.1))+.08*Math.random();
+else if(state==='proc')amp=.15+.1*Math.sin(t*8)**2;
+else amp=.1+.04*Math.sin(t*1.5);
+level+=(amp-level)*.25;
+const spin=state==='proc'?3:state==='speak'?1.6:1,TAU=Math.PI*2;
+const g=cx.createRadialGradient(m,m,S*.05,m,m,S*.5);g.addColorStop(0,c+'66');g.addColorStop(.55,c+'18');g.addColorStop(1,'transparent');
+cx.fillStyle=g;cx.fillRect(0,0,S,S);
+cx.strokeStyle=c;cx.shadowColor=c;cx.shadowBlur=10;cx.lineCap='butt';
+cx.save();cx.translate(m,m);cx.rotate(t*.12*spin);
+for(let i=0;i<72;i++){const a=i/72*TAU,M=i%6===0,r1=S*.485,r2=r1-S*(M?.032:.014);cx.globalAlpha=M?.95:.45;cx.lineWidth=M?1.6:.8;cx.beginPath();cx.moveTo(Math.cos(a)*r1,Math.sin(a)*r1);cx.lineTo(Math.cos(a)*r2,Math.sin(a)*r2);cx.stroke()}
+cx.restore();
+ring(m,S*.44,1,[],0,.45);
+arcs(m,S*.405,4,3,.62,-t*.5*spin,.95);
+ring(m,S*.365,5,[2,6],t*.8*spin,.55);
+arcs(m,S*.335,2,2,.35,t*1.3*spin,.9);
+cx.lineWidth=S*.035;
+for(let k=0;k<10;k++){const a=-t*.4*spin+k/10*TAU;cx.globalAlpha=.2+level*.6;cx.beginPath();cx.arc(m,m,S*.26,a,a+TAU/10*.68);cx.stroke()}
+cx.lineWidth=2.2;const n=72,r0=S*.15,jit=state==='speak'?1.5:1;
+for(let i=0;i<n;i++){const a=i/n*TAU-Math.PI/2;let v=level*(.55+.45*Math.sin(i*.7+t*(state==='speak'?9:4)));if(state==='speak'&&analyser)v=Math.max(v,fdata[i%64]/255*.9);const L=S*.02+v*S*.075*jit;cx.globalAlpha=.95;cx.beginPath();cx.moveTo(m+Math.cos(a)*r0,m+Math.sin(a)*r0);cx.lineTo(m+Math.cos(a)*(r0+L),m+Math.sin(a)*(r0+L));cx.stroke()}
+cx.globalAlpha=.9;cx.lineWidth=1.5;cx.beginPath();cx.arc(m,m,S*.135,0,TAU);cx.stroke();
+cx.globalAlpha=1;cx.shadowBlur=0;requestAnimationFrame(draw)}
+function ring(m,r,w,dash,rot,al){cx.save();cx.translate(m,m);cx.rotate(rot);cx.globalAlpha=al;cx.lineWidth=w;cx.setLineDash(dash);cx.beginPath();cx.arc(0,0,r,0,Math.PI*2);cx.stroke();cx.restore();cx.setLineDash([])}
+function arcs(m,r,w,n,f,rot,al){cx.lineWidth=w;cx.globalAlpha=al;for(let k=0;k<n;k++){const a=rot+k/n*Math.PI*2;cx.beginPath();cx.arc(m,m,r,a,a+Math.PI*2/n*f);cx.stroke()}}
+draw();
+
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function startListen(){
+if(!SR){say('Reconhecimento de voz indisponível neste navegador. Use o Chrome.');return}
+if(busy||rec)return;
+want=true;rec=new SR();rec.lang='pt-BR';rec.interimResults=true;rec.continuous=false;
+let fin='';
+rec.onstart=()=>{setState('listen');say('<span class="u">Estou ouvindo...</span>');logL('microfone ativo')};
+rec.onresult=e=>{let it='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript;else it+=r[0].transcript}say('<span class="u">'+esc(fin+it)+'</span>')};
+rec.onerror=e=>{logL('erro mic: '+e.error);const M={'not-allowed':'Microfone bloqueado para este site. No Chrome: toque no cadeado ao lado do endereço e permita o microfone. Se persistir, vá em Configurações do Android > Apps > Chrome > Permissões > Microfone.','service-not-allowed':'O serviço de voz do Google está indisponível. Ative o app Google / Serviços de fala do Google nas configurações do Android.','audio-capture':'Não consegui captar o áudio. Feche outros apps que usam o microfone e toque no núcleo.','network':'O reconhecimento de voz precisa de internet.'};if(M[e.error]){want=false;say(M[e.error]+' ('+e.error+')')}};
+rec.onend=()=>{rec=null;const q=fin.trim();if(q){want=true;handle(q)}else if(want&&!busy&&document.visibilityState==='visible'){setTimeout(startListen,350)}else if(!busy){setState('idle')}};
+try{rec.start()}catch(e){rec=null;logL('falha ao iniciar mic')}}
+function stopListen(){want=false;if(rec){try{rec.abort()}catch(e){}rec=null}if(!busy)setState('idle')}
+async function askMic(){
+if(!window.isSecureContext){say('O microfone exige HTTPS. Hospede o arquivo em um endereço https://.');logL('contexto inseguro');return 'fatal'}
+if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){return false}
+try{say('<span class="u">Permita o acesso ao microfone...</span>');const st=await navigator.mediaDevices.getUserMedia({audio:true});st.getTracks().forEach(t=>t.stop());logL('microfone autorizado');return true}
+catch(e){logL('permissão negada: '+e.name);say('<span class="u">Aviso do microfone ('+esc(e.name)+'). Tentando mesmo assim...</span>');return false}}
+$('#mic').onclick=async()=>{ensureAudio();if(speaking){stopSpeech();return}if(rec){stopListen();return}if(await askMic()==='fatal')return;setTimeout(startListen,250)};
+
+async function handle(q){
+busy=true;setState('proc');say('<span class="u">'+esc(q)+'</span>');logL('enviando ao Gemini');
+const key=LS.get('GEMINI_API_KEY');
+if(!key){busy=false;say('Configure sua GEMINI_API_KEY na engrenagem.');setState('idle');$('#modal').classList.add('on');return}
+let out;
+try{
+const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:SYSTEM}]},contents:[{role:'user',parts:[{text:q}]}],generationConfig:{responseMimeType:'application/json',temperature:.7}})});
+const j=await r.json();
+if(!r.ok)throw new Error(j.error&&j.error.message||r.status);
+const raw=(j.candidates[0].content.parts||[]).map(p=>p.text||'').join('').replace(/```json|```/g,'').trim();
+try{out=JSON.parse(raw)}catch(e){out={resposta:raw,acao:null,imagem:null}}
+}catch(e){logL('erro Gemini: '+e.message);out={resposta:'Não consegui falar com o Gemini. Verifique sua chave e a conexão.',acao:null,imagem:null}}
+const resp=String(out.resposta||'Pronto.'),acao=out.acao&&out.acao!=='null'?String(out.acao).toLowerCase():null,img=out.imagem&&out.imagem!=='null'?String(out.imagem):null;
+say(esc(resp));logL('resposta recebida'+(acao?' | ação: '+acao:'')+(img?' | imagem: '+img:''));
+if(img)showImages(img);
+const p=speak(resp);
+if(acao)setTimeout(()=>runAction(acao),1300);
+await p;
+busy=false;
+if(LS.get('jv_auto','1')==='1'||want){want=true;setTimeout(startListen,300)}else setState('idle');
+}
+
+let speaking=false,srcNode=null;
+function ensureAudio(){if(!audioCtx){const AC=window.AudioContext||window.webkitAudioContext;audioCtx=new AC();analyser=audioCtx.createAnalyser();analyser.fftSize=128;analyser.connect(audioCtx.destination)}if(audioCtx.state==='suspended')audioCtx.resume()}
+function stopSpeech(){try{if(srcNode)srcNode.stop()}catch(e){}speechSynthesis.cancel();speaking=false}
+async function speak(text){
+speaking=true;setState('speak');
+try{
+ensureAudio();
+const key=LS.get('GEMINI_API_KEY');
+const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:text}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:'Algenib'}}}}})});
+const j=await r.json();
+if(!r.ok)throw new Error(j.error&&j.error.message||r.status);
+const b64=j.candidates[0].content.parts[0].inlineData.data;
+const bin=atob(b64),len=bin.length>>1,buf=audioCtx.createBuffer(1,len,24000),ch=buf.getChannelData(0);
+for(let i=0;i<len;i++){let v=bin.charCodeAt(i*2)|(bin.charCodeAt(i*2+1)<<8);if(v>=32768)v-=65536;ch[i]=v/32768}
+await new Promise(res=>{srcNode=audioCtx.createBufferSource();srcNode.buffer=buf;srcNode.connect(analyser);srcNode.onended=res;srcNode.start()});
+logL('voz Algenib concluída');
+}catch(e){
+logL('TTS indisponível, usando voz do Android');
+await new Promise(res=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='pt-BR';u.rate=1.05;const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.replace('_','-').startsWith('pt-BR'));if(v)u.voice=v;u.onend=res;u.onerror=res;speechSynthesis.speak(u)}catch(e2){res()}});
+}
+speaking=false;srcNode=null;if(busy)setState('proc');else setState('idle');
+}
+
+function webhook(a){const h=LS.get('MACRODROID_URL');if(!h)return;try{fetch(h+(h.includes('?')?'&':'?')+'acao='+encodeURIComponent(a),{mode:'no-cors'}).then(()=>logL('MacroDroid: '+a)).catch(()=>logL('MacroDroid falhou'))}catch(e){}}
+function runAction(a){
+logL('abrindo: '+a);
+webhook(a);
+if(a==='lanterna'){logL(LS.get('MACRODROID_URL')?'lanterna via MacroDroid':'lanterna exige webhook do MacroDroid');return}
+if(a==='configuracoes'&&false)return;
+const u=INTENTS[a];if(u)location.href=u;
+}
+document.querySelectorAll('#dock button').forEach(b=>b.onclick=()=>{ensureAudio();say('Abrindo '+esc(b.textContent)+'...');runAction(b.dataset.a)});
+
+async function showImages(term){
+const holo=$('#holo');holo.style.display='block';
+holo.innerHTML='<div class="card"><div class="none">Buscando imagens: '+esc(term)+'...</div></div>';
+let items=[];
+try{
+const u='https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch='+encodeURIComponent(term)+'&gsrlimit=10&gsrnamespace=0&prop=pageimages&piprop=thumbnail&pithumbsize=700&pilimit=10';
+const j=await (await fetch(u)).json();
+items=Object.values((j.query&&j.query.pages)||{}).filter(p=>p.thumbnail).sort((a,b)=>a.index-b.index).map(p=>({t:p.title,s:p.thumbnail.source}));
+}catch(e){logL('Wikipedia falhou')}
+let i=0;
+const render=()=>{
+if(!items.length){holo.innerHTML='<div class="card"><button class="x" id="cl">[X]</button><div class="none">Nenhuma imagem encontrada.<br><br><a href="https://www.google.com/search?tbm=isch&q='+encodeURIComponent(term)+'" target="_blank" rel="noopener">GOOGLE IMAGENS</a></div></div>';}
+else{const it=items[i];holo.innerHTML='<div class="card"><button class="x" id="cl">[X]</button><div class="im" style="background-image:url(\''+esc(it.s)+'\')"></div><div class="cap"><span>'+esc(it.t.slice(0,28)).toUpperCase()+'</span><span>'+(i+1)+'/'+items.length+'</span></div><div class="bt"><button id="pv">&lt;</button><a href="https://www.google.com/search?tbm=isch&q='+encodeURIComponent(term)+'" target="_blank" rel="noopener">MAIS</a><button id="nx">&gt;</button></div></div>';
+$('#pv').onclick=()=>{i=(i-1+items.length)%items.length;render()};$('#nx').onclick=()=>{i=(i+1)%items.length;render()}}
+$('#cl').onclick=()=>{holo.style.display='none';holo.innerHTML=''}};
+render();
+}
+
+const modal=$('#modal');
+$('#gear').onclick=()=>{$('#k').value=LS.get('GEMINI_API_KEY');$('#h').value=LS.get('MACRODROID_URL');$('#au').checked=LS.get('jv_auto','1')==='1';modal.classList.add('on')};
+$('#cancel').onclick=()=>modal.classList.remove('on');
+$('#save').onclick=()=>{LS.set('GEMINI_API_KEY',$('#k').value.trim());LS.set('MACRODROID_URL',$('#h').value.trim());LS.set('jv_auto',$('#au').checked?'1':'0');modal.classList.remove('on');logL('configurações salvas');if($('#au').checked&&LS.get('GEMINI_API_KEY')&&!busy)startListen()};
+
+async function autoStart(){
+if(!(LS.get('GEMINI_API_KEY')&&LS.get('jv_auto','1')==='1')||busy||rec||speaking)return;
+let ok=true;
+try{if(navigator.permissions){const p=await navigator.permissions.query({name:'microphone'});ok=p.state==='granted'}}catch(e){}
+if(ok)startListen();else say('Toque no núcleo para ativar o microfone.')}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')autoStart();else{if(rec){try{rec.abort()}catch(e){}rec=null}}});
+addEventListener('load',()=>{speechSynthesis.getVoices();logL('núcleo online');if(!LS.get('GEMINI_API_KEY')){say('Toque na engrenagem e salve sua GEMINI_API_KEY para começar.')}else{say('Pronto. Toque no núcleo ou fale.');setTimeout(autoStart,500)}});
+addEventListener('pointerdown',()=>{ensureAudio()},{once:true});
+</script>
+</body>
+</html>
