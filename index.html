@@ -122,11 +122,11 @@ nav button:active svg{background:rgba(0,243,255,.28);transform:scale(.92)}
 <div class="box">
 <h2>CONFIGURAÇÕES</h2>
 <label for="k">GEMINI_API_KEY</label>
-<input id="k" type="password" placeholder="AIza..." autocomplete="off">
+<input id="k" type="password" placeholder="AIza..." autocomplete="off"><div id="kt" style="font:11px 'JetBrains Mono',monospace;margin-top:6px;min-height:14px;word-break:break-word"></div>
 <label for="h">Webhook do MacroDroid (opcional)</label>
 <input id="h" type="text" placeholder="https://trigger.macrodroid.com/..." autocomplete="off">
 <div class="tg"><span>Ativar microfone automaticamente ao abrir o app</span><label class="sw"><input id="au" type="checkbox"><span></span></label></div>
-<div class="row"><button class="ghost" id="cancel">Cancelar</button><button id="save">Salvar</button></div>
+<div class="row"><button id="test">Testar</button><button class="ghost" id="cancel">Cancelar</button><button id="save">Salvar</button></div>
 </div>
 </div>
 
@@ -212,16 +212,16 @@ async function handle(q){
 busy=true;setState('proc');say('<span class="u">'+esc(q)+'</span>');logL('enviando ao Gemini');
 const key=LS.get('GEMINI_API_KEY');
 if(!key){busy=false;say('Configure sua GEMINI_API_KEY na engrenagem.');setState('idle');$('#modal').classList.add('on');return}
-let out;
+let out,errDetail='';
 try{
 const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:SYSTEM}]},contents:[{role:'user',parts:[{text:q}]}],generationConfig:{responseMimeType:'application/json',temperature:.7}})});
 const j=await r.json();
 if(!r.ok)throw new Error(j.error&&j.error.message||r.status);
 const raw=(j.candidates[0].content.parts||[]).map(p=>p.text||'').join('').replace(/```json|```/g,'').trim();
 try{out=JSON.parse(raw)}catch(e){out={resposta:raw,acao:null,imagem:null}}
-}catch(e){logL('erro Gemini: '+e.message);out={resposta:'Não consegui falar com o Gemini. Verifique sua chave e a conexão.',acao:null,imagem:null}}
+}catch(e){const m=String(e.message);logL('erro Gemini: '+m);const f=/API key|API_KEY|invalid/i.test(m)?'Chave inválida. Confira a chave nas configurações.':/quota|429|exhaust/i.test(m)?'Cota do Gemini esgotada. Tente de novo em instantes.':/permission|403|blocked|referer/i.test(m)?'Esta chave não tem permissão. Gere uma nova no Google AI Studio.':'Não consegui falar com o Gemini. Verifique a chave e a conexão.';out={resposta:f,acao:null,imagem:null};errDetail=m}
 const resp=String(out.resposta||'Pronto.'),acao=out.acao&&out.acao!=='null'?String(out.acao).toLowerCase():null,img=out.imagem&&out.imagem!=='null'?String(out.imagem):null;
-say(esc(resp));logL('resposta recebida'+(acao?' | ação: '+acao:'')+(img?' | imagem: '+img:''));
+say(esc(resp)+(errDetail?'<br><span class="u">'+esc(errDetail.slice(0,140))+'</span>':''));logL('resposta recebida'+(acao?' | ação: '+acao:'')+(img?' | imagem: '+img:''));
 if(img)showImages(img);
 const p=speak(resp);
 if(acao)setTimeout(()=>runAction(acao),1300);
@@ -281,10 +281,11 @@ $('#cl').onclick=()=>{holo.style.display='none';holo.innerHTML=''}};
 render();
 }
 
+$('#test').onclick=async()=>{const k=$('#k').value.replace(/[\s"']/g,''),o=$('#kt');o.style.color='#9fe9f3';if(!k){o.textContent='Cole a chave primeiro.';return}o.textContent='Testando...';try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(k),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:'ok'}]}],generationConfig:{maxOutputTokens:8}})});const j=await r.json();o.style.color=r.ok?'#00ff88':'#ff6677';o.textContent=r.ok?'Chave válida ✔':'Erro '+r.status+': '+((j.error&&j.error.message)||'').slice(0,160)}catch(e){o.style.color='#ff6677';o.textContent='Sem conexão: '+e.message}};
 const modal=$('#modal');
 $('#gear').onclick=()=>{$('#k').value=LS.get('GEMINI_API_KEY');$('#h').value=LS.get('MACRODROID_URL');$('#au').checked=LS.get('jv_auto','1')==='1';modal.classList.add('on')};
 $('#cancel').onclick=()=>modal.classList.remove('on');
-$('#save').onclick=()=>{LS.set('GEMINI_API_KEY',$('#k').value.trim());LS.set('MACRODROID_URL',$('#h').value.trim());LS.set('jv_auto',$('#au').checked?'1':'0');modal.classList.remove('on');logL('configurações salvas');if($('#au').checked&&LS.get('GEMINI_API_KEY')&&!busy)startListen()};
+$('#save').onclick=()=>{LS.set('GEMINI_API_KEY',$('#k').value.replace(/[\s"']/g,''));LS.set('MACRODROID_URL',$('#h').value.trim());LS.set('jv_auto',$('#au').checked?'1':'0');modal.classList.remove('on');logL('configurações salvas');if($('#au').checked&&LS.get('GEMINI_API_KEY')&&!busy)startListen()};
 
 async function autoStart(){
 if(!(LS.get('GEMINI_API_KEY')&&LS.get('jv_auto','1')==='1')||busy||rec||speaking)return;
